@@ -11,21 +11,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup xmake
-        uses: xmake-io/github-action-setup-xmake@v1
-
       - uses: nttld/setup-ndk@v1
         id: ndk
         with:
           ndk-version: r28c
 
+      - uses: hendrikmuhs/ccache-action@v1.2
+
       - name: Build and package
         run: |
-          xmake f -y -p android -a arm64-v8a -m release --ndk=${{ steps.ndk.outputs.ndk-path }}
-          xmake -y
+          cmake -S . -B build \
+            -DCMAKE_TOOLCHAIN_FILE=${{ steps.ndk.outputs.ndk-path }}/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_shared \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --parallel
 
       - uses: actions/upload-artifact@v4
         with:
           name: VisualsRevamped-levipack
-          path: build/android/arm64-v8a/release/VisualsRevamped.levipack
+          path: build/VisualsRevamped.levipack
           if-no-files-found: error
